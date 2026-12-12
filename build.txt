@@ -1,0 +1,3 @@
+displayName = Auto Research
+author = Exaro
+version = 0.1
