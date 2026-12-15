@@ -3,3 +3,19 @@ Keybinds: {
 	"Research Craftable Recipes.DisplayName": Research  Craftable  Recipes
 	"Research Inventory.DisplayName": Research  Inventory
 }
+
+Configs: {
+	AutoResearchConfig: {
+		AutoResearch: {
+			Tooltip: ""
+			Label: Auto Research
+		}
+
+		OneItemResearch: {
+			Tooltip: ""
+			Label: One Item Research
+		}
+
+		DisplayName: Auto Research Config
+	}
+}

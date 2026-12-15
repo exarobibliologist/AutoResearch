@@ -16,6 +16,20 @@ namespace AutoResearch
     {
         private const int LiquidScanRadius = 15;
 
+        public override void PostUpdate()
+        {
+            if (Player.whoAmI != Main.myPlayer)
+                return;
+
+            if (Player.difficulty != PlayerDifficultyID.Creative)
+                return;
+
+            if (!ModContent.GetInstance<AutoResearchConfig>().AutoResearch)
+                return;
+
+            AutoResearchInventory();
+        }
+
         public override void ProcessTriggers(TriggersSet triggersSet)
         {
             if (Player.whoAmI != Main.myPlayer)
@@ -42,6 +56,56 @@ namespace AutoResearch
 
             if (pressedClean)
                 QuickCleanInventory();
+        }
+
+        private void AutoResearchInventory()
+        {
+            Dictionary<int, int> unresearchedCounts = null;
+
+            // Slots 0-49: main inventory, 50-53: coins, 54-57: ammo
+            for (int i = 0; i < 58; i++)
+                CountIfUnresearched(Player.inventory[i], ref unresearchedCounts);
+
+            CountIfUnresearched(Main.mouseItem, ref unresearchedCounts);
+
+            if (unresearchedCounts == null)
+                return;
+
+            List<int> newlyResearched = null;
+
+            foreach (KeyValuePair<int, int> kvp in unresearchedCounts)
+            {
+                int? remaining = CreativeUI.GetSacrificesRemaining(kvp.Key);
+                if (remaining.HasValue && remaining.Value > 0 && kvp.Value >= remaining.Value)
+                {
+                    CreativeUI.ResearchItem(kvp.Key);
+                    newlyResearched ??= new List<int>();
+                    newlyResearched.Add(kvp.Key);
+                }
+            }
+
+            if (newlyResearched != null)
+            {
+                SoundEngine.PlaySound(SoundID.Grab);
+                if (newlyResearched.Count == 1)
+                    Main.NewText($"Auto-researched {Lang.GetItemNameValue(newlyResearched[0])}.", Color.LightGreen);
+                else
+                    Main.NewText($"Auto-researched {newlyResearched.Count} item(s).", Color.LightGreen);
+            }
+        }
+
+        private static void CountIfUnresearched(Item item, ref Dictionary<int, int> counts)
+        {
+            if (item == null || item.IsAir)
+                return;
+
+            int? remaining = CreativeUI.GetSacrificesRemaining(item.type);
+            if (!remaining.HasValue || remaining.Value <= 0)
+                return;
+
+            counts ??= new Dictionary<int, int>();
+            counts.TryGetValue(item.type, out int current);
+            counts[item.type] = current + item.stack;
         }
 
         private void ResearchInventory()
@@ -239,7 +303,6 @@ namespace AutoResearch
             if (pendingTiles.Count == 0)
                 return;
 
-            // Snapshot player flags so probing TileLoader.AdjTiles doesn't alter nearby liquid checks
             bool[] oldAdj = (bool[])player.adjTile.Clone();
             bool oldWater = player.adjWater;
             bool oldLava = player.adjLava;
